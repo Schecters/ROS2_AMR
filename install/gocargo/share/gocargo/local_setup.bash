@@ -1,0 +1,1 @@
+/home/nine/ballzaros_ws/build/gocargo/ament_cmake_environment_hooks/local_setup.bash

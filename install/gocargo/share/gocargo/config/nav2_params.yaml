@@ -1,0 +1,199 @@
+/**:
+  ros__parameters:
+    use_sim_time: True
+
+    # =========================================================================
+    # MAP SERVER CONFIGURATION
+    # =========================================================================
+    map_server:
+      ros__parameters:
+        # กำหนด Path Map โดยตรงเพื่อให้ Nav2 โหลด Map ได้สำเร็จ
+        yaml_filename: "/home/nine/ballzaros_ws/src/ballzaros/map/my_map.yaml" 
+        topic_name: "map"
+        frame_id: "map"
+        
+    # =========================================================================
+    # AMCL CONFIGURATION (Localization)
+    # =========================================================================
+    amcl:
+      ros__parameters:
+        odom_frame_id: "odom"
+        base_frame_id: "base_link"  # <-- ใช้ Origin_link ตาม URDF
+        global_frame_id: "map"
+        scan_topic: "lidar_scan"      # <-- ใช้ /lidar_scan ตาม URDF
+        
+        # AMCL Standard Parameters
+        use_map_topic: False
+        first_map_only: False
+        set_initial_pose: False
+        min_particles: 500
+        max_particles: 3000
+        initial_cov_xx: 0.25
+        initial_cov_yy: 0.25
+        initial_cov_aa: 0.068
+        transform_tolerance: 0.2
+        laser_model_type: "likelihood_field"
+        
+    # =========================================================================
+    # CONTROLLER SERVER CONFIGURATION (DWB Local Planner)
+    # =========================================================================
+    controller_server:
+      ros__parameters:
+        controller_frequency: 20.0
+        min_x_velocity_threshold: 0.001
+        
+        FollowPath:
+          plugin: "dwb_core::DWBLocalPlanner"
+          controller_frequency: 20.0
+          min_vel_x: 0.0
+          min_vel_y: 0.0
+          max_vel_x: 0.5
+          max_vel_y: 0.0
+          max_rot_vel: 1.0
+          min_speed_xy: 0.1
+          min_speed_theta: 0.4
+          acc_lim_x: 2.5
+          acc_lim_y: 0.0
+          acc_lim_theta: 3.2
+          decel_lim_x: -2.5
+          decel_lim_y: 0.0
+          decel_lim_theta: -3.2
+
+          # DWB Critics: แก้ไขให้ใช้ชื่อที่รู้จัก
+          critics: ["RotateToGoal", "Oscillation", "PathDist", "GoalDist", "PreferForward", "BaseObstacle"]
+          
+          RotateToGoal:
+            scale: 32.0
+            lookahead_time: -1.0
+            slowing_factor: 5.0
+          Oscillation:
+            scale: 1.0
+            oscillation_reset_dist: 0.05
+          PathDist:
+            scale: 32.0
+            aggregation_type: "last"
+          GoalDist:
+            scale: 24.0
+            aggregation_type: "last"
+          PreferForward:
+            scale: 5.0
+          BaseObstacle:
+            scale: -1.0
+            
+    # =========================================================================
+    # PLANNER SERVER CONFIGURATION (Global Planning)
+    # =========================================================================
+    planner_server:
+      ros__parameters:
+        expected_planner_frequency: 1.0
+        planner_plugins: ["GridBased"]
+        GridBased:
+          plugin: "nav2_navfn_planner/NavfnPlanner"
+          tolerance: 0.5
+          use_astar: false
+          allow_unknown: true
+
+    # =========================================================================
+    # BEHAVIOR SERVER CONFIGURATION (Recovery Behaviors)
+    # =========================================================================
+    behavior_server:
+      ros__parameters:
+        costmap_topic: local_costmap/costmap_raw
+        footprint_topic: local_costmap/published_footprint
+        cycle_frequency: 10.0
+        behavior_plugins: ["spin", "backup", "wait"]
+        spin:
+          plugin: "nav2_behaviors/Spin"
+        backup:
+          plugin: "nav2_behaviors/BackUp"
+        wait:
+          plugin: "nav2_behaviors/Wait"
+
+    # =========================================================================
+    # BT NAVIGATOR CONFIGURATION (Behavior Tree)
+    # =========================================================================
+    bt_navigator:
+      ros__parameters:
+        use_sim_time: True
+        global_frame: map
+        robot_base_frame: Origin_link # <-- ใช้ Origin_link
+        odom_topic: /odom
+        bt_xml_filename: "navigate_w_replanning_and_recovery.xml" 
+
+    # =========================================================================
+    # WAYPOINT FOLLOWER CONFIGURATION
+    # =========================================================================
+    # (ใช้ค่า default)
+
+    # =========================================================================
+    # VELOCITY SMOOTHER CONFIGURATION
+    # =========================================================================
+    # (ใช้ค่า default)
+
+    # =========================================================================
+    # COSTMAPS (Global & Local) CONFIGURATION
+    # =========================================================================
+    local_costmap:
+      local_costmap:
+        ros__parameters:
+          update_frequency: 5.0
+          publish_frequency: 2.0
+          global_frame: odom 
+          robot_base_frame: Origin_link # <-- ใช้ Origin_link
+          use_sim_time: True
+          rolling_window: true 
+          width: 3              
+          height: 3             
+          resolution: 0.05        
+          footprint: "[ [0.2, 0.2], [0.2, -0.2], [-0.2, -0.2], [-0.2, 0.2] ]"
+          plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
+
+          static_layer:
+            plugin: "nav2_costmap_2d::StaticLayer"
+            map_subscribe_transient_local: True 
+          obstacle_layer:
+            plugin: "nav2_costmap_2d::ObstacleLayer"
+            enabled: True
+            observation_sources: scan
+            scan:
+              topic: /lidar_scan # <-- ใช้ /lidar_scan
+              max_obstacle_height: 2.0
+              clearing: True
+              marking: True
+              data_type: "LaserScan"
+              raytrace_max_range: 3.0 
+              obstacle_max_range: 2.5 
+          inflation_layer:
+            plugin: "nav2_costmap_2d::InflationLayer"
+            cost_scaling_factor: 3.0  
+            inflation_radius: 0.5     
+
+    global_costmap:
+      global_costmap:
+        ros__parameters:
+          update_frequency: 1.0
+          publish_frequency: 1.0
+          global_frame: map 
+          robot_base_frame: Origin_link # <-- ใช้ Origin_link
+          use_sim_time: True
+          resolution: 0.05 
+          footprint: "[ [0.2, 0.2], [0.2, -0.2], [-0.2, -0.2], [-0.2, 0.2] ]"
+          plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
+
+          static_layer:
+            plugin: "nav2_costmap_2d::StaticLayer"
+            map_subscribe_transient_local: True
+          obstacle_layer:
+            plugin: "nav2_costmap_2d::ObstacleLayer"
+            enabled: True
+            observation_sources: scan
+            scan:
+              topic: /lidar_scan # <-- ใช้ /lidar_scan
+              max_obstacle_height: 2.0
+              clearing: True
+              marking: True
+              data_type: "LaserScan"
+          inflation_layer:
+            plugin: "nav2_costmap_2d::InflationLayer"
+            cost_scaling_factor: 3.0
+            inflation_radius: 0.5

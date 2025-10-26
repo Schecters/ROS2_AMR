@@ -1,0 +1,1 @@
+/home/nine/ballzaros_ws/build/gocargo/ament_cmake_core/gocargoConfig-version.cmake
