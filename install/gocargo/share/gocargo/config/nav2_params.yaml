@@ -8,7 +8,7 @@
     map_server:
       ros__parameters:
         # กำหนด Path Map โดยตรงเพื่อให้ Nav2 โหลด Map ได้สำเร็จ
-        yaml_filename: "/home/nine/ballzaros_ws/src/ballzaros/map/my_map.yaml" 
+        yaml_filename: "/home/nine/ballzaros_ws/src/ballzaros/map/my_map.yaml"  #แก้ไขชื่อไฟล์พารามิเตอร์
         topic_name: "map"
         frame_id: "map"
         
@@ -18,9 +18,9 @@
     amcl:
       ros__parameters:
         odom_frame_id: "odom"
-        base_frame_id: "base_link"  # <-- ใช้ Origin_link ตาม URDF
+        base_frame_id: "base_link"  
         global_frame_id: "map"
-        scan_topic: "lidar_scan"      # <-- ใช้ /lidar_scan ตาม URDF
+        scan_topic: "lidar_scan"      #แก้ไขชื่อไฟล์พารามิเตอร์
         
         # AMCL Standard Parameters
         use_map_topic: False
